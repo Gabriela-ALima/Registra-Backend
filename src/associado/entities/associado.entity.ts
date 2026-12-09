@@ -75,10 +75,18 @@ export class Associado {
     type: 'enum',
     enum: SituacaoAssociado,
     enumName: 'situacao_associado',
-    default: SituacaoAssociado.ATIVO,
+    default: SituacaoAssociado.PENDENTE,
     nullable: false,
   })
   situacao: SituacaoAssociado;
+
+  @Column({
+    name: 'motivo_pendencia',
+    type: 'text',
+    nullable: true,
+    default: null,
+  })
+  motivoPendencia: string | null;
 
   @Column({
     name: 'cadastro_concluido',

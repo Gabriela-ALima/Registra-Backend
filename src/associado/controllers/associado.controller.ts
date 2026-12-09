@@ -29,6 +29,7 @@ import { Perfil } from '../../common/enums/perfil.enum';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PerfisGuard } from '../../common/guards/perfis.guard';
 import { CreateAssociadoDto } from '../dto/create-associado.dto';
+import { PendenciarAssociadoDto } from '../dto/pendenciar-associado.dto';
 import { UpdateAssociadoDto } from '../dto/update-associado.dto';
 import { Associado } from '../entities/associado.entity';
 import { AssociadoService } from '../services/associado.service';
@@ -46,7 +47,7 @@ export class AssociadoController {
   @ApiOperation({
     summary: 'Cadastrar-se como associado',
     description:
-      'Rota pública. Cria o cadastro do associado e a sua conta de acesso (perfil ASSOCIADO). Depois, é só fazer o login em /auth/login. O cadastro só é considerado concluído depois do aceite do termo.',
+      'Rota pública. Cria o cadastro do associado com situação PENDENTE para análise e a sua conta de acesso (perfil ASSOCIADO). Depois, é só fazer o login em /auth/login.',
   })
   @ApiResponse({
     status: 201,
@@ -102,6 +103,30 @@ export class AssociadoController {
     @Body() dto: UpdateAssociadoDto,
   ): Promise<Associado> {
     return this.associadoService.atualizar(this.idDoAssociado(usuario), dto);
+  }
+
+  @Patch('/meu-cadastro/reenviar-analise')
+  @Perfis(Perfil.ASSOCIADO)
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Salvar ajustes e reenviar cadastro para análise',
+    description:
+      'Perfil ASSOCIADO. Atualiza os dados enviados, limpa o motivo da pendência e coloca o cadastro em EM_ANALISE para o colaborador.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Cadastro reenviado para análise',
+    type: Associado,
+  })
+  reenviarParaAnalise(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Body() dto: UpdateAssociadoDto,
+  ): Promise<Associado> {
+    return this.associadoService.reenviarParaAnalise(
+      this.idDoAssociado(usuario),
+      dto,
+    );
   }
 
   @Get()
@@ -213,6 +238,45 @@ export class AssociadoController {
     @Body() dto: UpdateAssociadoDto,
   ): Promise<Associado> {
     return this.associadoService.atualizar(id, dto);
+  }
+
+  @Patch('/:id/pendenciar')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Colocar cadastro em pendência',
+    description:
+      'Perfil COLABORADOR. Define a situação como PENDENTE e registra o motivo para o associado corrigir.',
+  })
+  @ApiParam({ name: 'id', description: 'ID do associado', example: 1 })
+  @ApiResponse({
+    status: 200,
+    description: 'Cadastro colocado em pendência',
+    type: Associado,
+  })
+  colocarEmPendencia(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: PendenciarAssociadoDto,
+  ): Promise<Associado> {
+    return this.associadoService.colocarEmPendencia(id, dto.motivo);
+  }
+
+  @Patch('/:id/aprovar')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Aprovar cadastro de associado',
+    description:
+      'Perfil COLABORADOR. Altera a situação para ATIVO e limpa o motivo de pendência.',
+  })
+  @ApiParam({ name: 'id', description: 'ID do associado', example: 1 })
+  @ApiResponse({
+    status: 200,
+    description: 'Cadastro aprovado',
+    type: Associado,
+  })
+  aprovarCadastro(@Param('id', ParseIntPipe) id: number): Promise<Associado> {
+    return this.associadoService.aprovarCadastro(id);
   }
 
   @Patch('/:id/ativar')

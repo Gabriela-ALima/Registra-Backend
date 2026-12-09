@@ -6,6 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { Associado } from '../../associado/entities/associado.entity';
+import { SituacaoAssociado } from '../../common/enums/situacao-associado.enum';
 import { TermoAceite } from '../entities/termo-aceite.entity';
 import { Termo } from '../entities/termo.entity';
 
@@ -67,6 +68,14 @@ export class TermoAceiteService {
         );
 
         associado.cadastroConcluido = true;
+
+        if (
+          associado.situacao === SituacaoAssociado.PENDENTE &&
+          !associado.motivoPendencia
+        ) {
+          associado.situacao = SituacaoAssociado.EM_ANALISE;
+        }
+
         await manager.save(associado);
 
         return aceite;

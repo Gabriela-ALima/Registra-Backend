@@ -38,7 +38,12 @@ export class AssociadoService {
         }
 
         const associado = await manager.save(
-          manager.create(Associado, { ...dadosAssociado, email }),
+          manager.create(Associado, {
+            ...dadosAssociado,
+            email,
+            situacao: SituacaoAssociado.PENDENTE,
+            motivoPendencia: null,
+          }),
         );
 
         await manager.save(
@@ -117,6 +122,37 @@ export class AssociadoService {
     return this.associadoRepository.save(associado);
   }
 
+  async colocarEmPendencia(id: number, motivo: string): Promise<Associado> {
+    const associado = await this.buscarPorId(id);
+    associado.situacao = SituacaoAssociado.PENDENTE;
+    associado.motivoPendencia = motivo.trim();
+    return this.associadoRepository.save(associado);
+  }
+
+  async reenviarParaAnalise(
+    id: number,
+    dto: UpdateAssociadoDto,
+  ): Promise<Associado> {
+    const associado = await this.buscarPorId(id);
+
+    if (dto.cpf && dto.cpf !== associado.cpf) {
+      await this.validarCpfUnico(dto.cpf, id);
+    }
+
+    this.associadoRepository.merge(associado, dto);
+    associado.situacao = SituacaoAssociado.EM_ANALISE;
+    associado.motivoPendencia = null;
+
+    return this.associadoRepository.save(associado);
+  }
+
+  async aprovarCadastro(id: number): Promise<Associado> {
+    const associado = await this.buscarPorId(id);
+    associado.situacao = SituacaoAssociado.ATIVO;
+    associado.motivoPendencia = null;
+    return this.associadoRepository.save(associado);
+  }
+
   async remover(id: number): Promise<void> {
     const associado = await this.buscarPorId(id);
     await this.associadoRepository.remove(associado);
@@ -136,6 +172,11 @@ export class AssociadoService {
   ): Promise<Associado> {
     const associado = await this.buscarPorId(id);
     associado.situacao = situacao;
+
+    if (situacao === SituacaoAssociado.ATIVO) {
+      associado.motivoPendencia = null;
+    }
+
     return this.associadoRepository.save(associado);
   }
 
